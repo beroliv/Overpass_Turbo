@@ -11,3 +11,13 @@ Geprüft am 30. Dezember 2026.
 - Separater Export mit echten OSM-Daten aus einem Kartenausschnitt bei Innsbruck: 28 Wegpunkte und 255 getrennte Tracks. GPX 1.1 mit XML-Parser gelesen; Namenselemente, Segmentlängen und Koordinatenbereiche geprüft.
 
 Nicht auf einem physischen Android-/iOS-Gerät oder durch direkten Import in Kurviger getestet. Direkte Dateifreigabe hängt vom Browser und den installierten Apps ab. Die Offline-Nutzung ist implementiert, eine vollständige Offline-Geräteprüfung steht noch aus. Öffentliche Datendienste können später abweichende Ergebnisse liefern oder vorübergehend ausfallen.
+
+## Erweiterung: Gebietsgrenzen und Camping-Unterkünfte
+
+Ebenfalls am 30. Dezember 2026 geprüft:
+
+- 18 Funktionstests erfolgreich, einschließlich Frankreich Europa/Übersee, Gebietsgrenze UND Kartenausschnitt, Zelt-Voreinstellung, getrennten Wohnwagen-/Wohnmobiltags, unbekannten Angaben und wiederherstellbaren Filtern.
+- Beide Frankreich-Relationen direkt über Overpass geprüft: 1403916 (`France métropolitaine`, einschließlich Korsika) und 2202162 (`France`). Beide besitzen eine Overpass-Fläche.
+- Die vom Programm erzeugte Kombination Europa-Frankreich + Ausschnitt im Alpenraum + `tourism=camp_site` + `tents=yes` lieferte 69 passende Objekte. Jeder Treffer auf beide Tags geprüft.
+- Browser: Frankreich-Suche startet mit Europa einschließlich Korsika; Umschaltung auf ganz Frankreich verwendet die andere Relation. Wohnwagen und optionale unbekannte Angaben ergeben `caravans!=no`. Die zusätzliche Kartenausschnitt-Begrenzung wird mit der Regionsfläche kombiniert und lässt sich entfernen.
+- Vollständiger Browserdurchlauf Europa-Frankreich + bestätigte Zeltmöglichkeiten: 3.819 Wegpunkte geladen, Camping-Eignung in der Ergebnisliste angezeigt und Auswahl samt Unterkategorie nach Neuladen wiederhergestellt.

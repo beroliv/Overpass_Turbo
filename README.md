@@ -10,6 +10,15 @@ Eine mobile Webanwendung für weltweite OpenStreetMap-Abfragen und GPX-Overlays,
 
 Gebietssuche: Photon. Relationen werden vor der Abfrage auf eine vorhandene Overpass-Fläche geprüft. Ortsknoten werden ausdrücklich als Umkreis angeboten. Der gestrichelte Rahmen auf der Karte dient bei Regionen nur der Orientierung; abgefragt wird deren OSM-Fläche. Es gibt keine Beschränkung auf die Schweiz.
 
+### Länder eingrenzen und Camping auswählen
+
+- Neue Frankreich-Auswahlen verwenden standardmäßig **Europa inklusive Korsika** (OSM-Relation 1403916). Im Auswahlfeld lässt sich ausdrücklich auf **ganz Frankreich inklusive Übersee** (2202162) umschalten. Bestehende Favoriten behalten ihren gespeicherten Gebietsumfang.
+- Bei jeder ausgewählten OSM-Region lässt sich zusätzlich der sichtbare Kartenausschnitt festhalten. Die Abfrage verwendet die Schnittmenge aus Gebietsgrenze und Ausschnitt. Späteres Zoomen verschiebt diese Einschränkung nicht automatisch. Ganze Wege werden weiterhin nicht geometrisch abgeschnitten.
+- Die Camping-Vorlage startet mit **Zelt**: `tourism=camp_site` und `tents=yes`. Alternativen sind Wohnwagen (`caravans=yes`), Wohnmobil auf Campingplätzen (`motorhome=yes`) und alle Campingplätze.
+- **Plätze ohne klare Angabe einschließen** verwendet für die Unterkunft `!=no`, berücksichtigt also auch fehlende und sonstige Werte. Das ist keine Bestätigung der Eignung. Die Ergebnisliste zeigt bekannte und fehlende Angaben zu Zelt, Wohnwagen und Wohnmobil.
+- Separate Stellplätze (`tourism=caravan_site`) und Einzelparzellen (`tourism=camp_pitch`) sind in dieser Vorlage immer ausgeschlossen. Gemischte Campingplätze mit der gewünschten Unterkunft bleiben enthalten.
+- Diese Filter greifen bereits auf dem Overpass-Server und reduzieren die geladenen Objekte und den anschließenden GPX-Export. Nach einer Änderung **Auf der Karte finden** anklicken; alte Ergebnisse bleiben bis zur neuen Abfrage entsprechend gekennzeichnet.
+
 ## Lokal starten
 
 ```bash

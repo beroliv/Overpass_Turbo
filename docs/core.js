@@ -3,20 +3,23 @@ export const xml = value => String(value ?? '').replace(/[<>&"']/g, c => ({'<':'
 export const quote = value => JSON.stringify(String(value));
 export const validPoint = p => p && Number.isFinite(p.lat) && Number.isFinite(p.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180;
 
+function bboxClause(b) {
+  if (!Array.isArray(b) || b.length !== 4 || !b.every(Number.isFinite) || b[0] >= b[2] || b[1] >= b[3] || b[0] < -90 || b[2] > 90 || b[1] < -180 || b[3] > 180) throw new Error('Bitte einen kleineren Kartenausschnitt ohne Datumsgrenze wählen.');
+  return `(${b.join(',')})`;
+}
+
 export function areaQuery(area) {
   if (!area) throw new Error('Bitte zuerst ein Gebiet auswählen.');
   if (area.kind === 'relation') {
     if (!Number.isSafeInteger(area.id) || area.id <= 0) throw new Error('Ungültige Gebiets-ID.');
-    return { setup: `rel(${area.id}); map_to_area -> .gebiet;`, scope: '(area.gebiet)' };
+    return { setup: `rel(${area.id}); map_to_area -> .gebiet;`, scope: '(area.gebiet)' + (area.clipBbox?bboxClause(area.clipBbox):'') };
   }
   if (area.kind === 'around') {
     if (!validPoint(area) || !Number.isFinite(area.radius) || area.radius < 1 || area.radius > 100000) throw new Error('Ungültiger Umkreis.');
     return { setup: '', scope: `(around:${area.radius},${area.lat},${area.lon})` };
   }
   if (area.kind === 'bbox') {
-    const b = area.bbox;
-    if (!Array.isArray(b) || b.length !== 4 || !b.every(Number.isFinite) || b[0] >= b[2] || b[1] >= b[3] || b[0] < -90 || b[2] > 90 || b[1] < -180 || b[3] > 180) throw new Error('Bitte einen kleineren Kartenausschnitt ohne Datumsgrenze wählen.');
-    return { setup: '', scope: `(${b.join(',')})` };
+    return { setup: '', scope: bboxClause(area.bbox) };
   }
   throw new Error('Unbekanntes Gebiet.');
 }

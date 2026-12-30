@@ -22,6 +22,8 @@
         <p class="field-help">Zum Beispiel Graubünden, Tirol oder Portugal.</p>
         <p id="area-status" class="inline-status" role="status"></p><div id="area-results" class="search-results"></div>
         <div id="selected-area" class="selected-area" hidden></div>
+        <div id="france-options" class="scope-options" hidden><label for="france-scope">Welcher Teil von Frankreich?</label><select id="france-scope"><option value="europe">Europa inklusive Korsika</option><option value="all">Ganz Frankreich inklusive Übersee</option></select><p class="field-help">Europa ist die Voreinstellung für neue Frankreich-Suchen. Überseegebiete werden dabei nicht abgefragt.</p></div>
+        <details id="area-limit" class="scope-options" hidden><summary>Gebiet weiter eingrenzen</summary><button id="limit-to-map" class="soft-button full">Gebiet auf Kartenausschnitt begrenzen</button><p id="area-limit-help" class="field-help">Auf der Karte in deine Reiseregion zoomen, dann begrenzen. Die Landes- oder Regionsgrenze bleibt zusätzlich wirksam.</p><button id="clear-area-limit" class="text-button" hidden>Begrenzung aufheben</button></details>
         <div class="area-actions"><button id="nearby" class="soft-button" data-icon-before="locate">In meiner Nähe</button><button id="use-map" class="soft-button" data-icon-before="scan">Kartenausschnitt</button></div>
         <div id="radius-row" class="radius-row" hidden><label for="radius">Umkreis</label><select id="radius"><option value="5000">5 km</option><option value="10000" selected>10 km</option><option value="25000">25 km</option><option value="50000">50 km</option></select></div>
         <details class="favorites"><summary>Meine Favoriten <span id="favorite-count">0</span></summary><div id="favorites-list"></div><button id="save-favorite" class="text-button">Aktuelle Auswahl merken</button></details>
@@ -31,6 +33,7 @@
         <div class="search-field"><span data-icon="search"></span><input id="preset-search" type="search" placeholder="Schotter, Aussicht, camping …" aria-label="Themen auf Deutsch oder Englisch suchen"></div>
         <div id="preset-grid" class="preset-grid"></div><button id="more-presets" class="text-button">Alle Themen anzeigen</button>
         <p id="preset-description" class="field-help">Wähle ein Thema oder stelle eigene Tags zusammen.</p>
+        <div id="camping-options" class="scope-options" hidden><label for="camping-type">Wie übernachtest du?</label><select id="camping-type"><option value="tents">Zelt</option><option value="caravans">Wohnwagen / Caravan</option><option value="motorhome">Wohnmobil auf Campingplätzen</option><option value="all">Alle Campingplätze</option></select><label id="camping-unknown-row" class="check-label"><input id="camping-unknown" type="checkbox"> Plätze ohne klare Angabe einschließen</label><p id="camping-help" class="field-help"></p><p class="field-help">Keine separaten Wohnmobilstellplätze. Gemischte Campingplätze bleiben enthalten.</p></div>
         <details id="tag-details" class="advanced"><summary>Eigene Tags &amp; Filter <span>OSM</span></summary>
           <p class="field-help">Alle Filter müssen zutreffen (UND). Deutsche Begriffe helfen beim Finden, abgefragt werden die Original-Tags.</p>
           <div id="filter-list"></div>
