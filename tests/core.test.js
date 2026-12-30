@@ -1,4 +1,4 @@
-import {buildQuery,areaCheckQuery,missingAreaRelations,normalizeElements,splitGeometry,makeGPX,tagStats,safeFilename,xml} from '../docs/core.js';
+import {buildQuery,queryResultElements,missingAreaRelations,normalizeElements,splitGeometry,makeGPX,tagStats,safeFilename,xml} from '../docs/core.js';
 import {campingFilters,campingFromFilters,campingName,campingSummary,franceArea,isFranceArea,rankPlaces,placeArea,countryArea,countryScope,countryScopeOptions} from '../docs/catalog.js';
 let passed=0;
 function test(name,fn){try{fn();console.log(`PASS ${name}`);passed++;}catch(e){throw new Error(`${name}: ${e.message}`);}}
@@ -63,7 +63,7 @@ test('Spain, Italy and Portugal use independent mainland scopes, with whole coun
     equal(a.scope,'mainland');equal(a.excludeRelationIds,ids);equal(a.id,111);
     const all=countryArea('all',a);equal(all.id,111);ok(!all.excludeRelationIds);ok(!all.landBbox);
     equal(countryArea('mainland',all).excludeRelationIds,ids);
-    const q=buildQuery(a,campingFilters(),'way','lines');ok(q.includes('way.treffer(area.ausgeschlossen)'));ok(q.includes(`rel(id:${ids.join(',')}); map_to_area -> .ausgeschlossen;`));equal(areaCheckQuery(a),`[out:json][timeout:25];rel(id:111,${ids.join(',')});map_to_area;out ids;`);
+    const q=buildQuery(a,campingFilters(),'way','lines');ok(q.includes('way.treffer(area.ausgeschlossen)'));ok(q.includes(`rel(id:${ids.join(',')}); map_to_area -> .ausgeschlossen;`));ok(q.includes('(.gebiet; .ausgeschlossen;); out ids;'));
     const clipped=buildQuery({...a,clipBbox:[40,-4,42,2]},campingFilters(),'node','points');ok(clipped.includes('(area.gebiet)(40,-4,42,2)'));
   }
   const spain=placeArea(place('Spanien','country',111,'ES'),'Spanien',10000);
@@ -71,12 +71,20 @@ test('Spain, Italy and Portugal use independent mainland scopes, with whole coun
   ok(buildQuery({...spain,clipBbox:[34,-5,38,0]},campingFilters()).includes('(35.95,-5,38,0)'));
   throws(()=>buildQuery({...spain,clipBbox:[27,-17,29,-15]},campingFilters()));
 });
-test('Single area validation retains valid single-ID syntax',()=>{equal(areaCheckQuery({kind:'relation',id:123}),'[out:json][timeout:25];rel(123);map_to_area;out ids;');});
+test('Single area query includes its validation marker',()=>{ok(buildQuery({kind:'relation',id:123},campingFilters()).includes('rel(123); map_to_area -> .gebiet;\n.gebiet out ids;'));});
 test('Missing island boundaries fail closed before any result query',()=>{
   const a=placeArea(france,'Frankreich',10000);
-  equal(areaCheckQuery(a),'[out:json][timeout:25];rel(id:1403916,76910);map_to_area;out ids;');
+  ok(buildQuery(a,campingFilters()).includes('(.gebiet; .ausgeschlossen;); out ids;'));
   equal(missingAreaRelations(a,[{type:'area',id:3601403916}]),[76910]);
   equal(missingAreaRelations(a,[{type:'area',id:3601403916},{type:'area',id:3600076910}]),[]);
   throws(()=>buildQuery({...a,excludeRelationIds:['1);node;']},campingFilters()));
+});
+test('Single response validates all area markers and excludes them from POIs and counts',()=>{
+  const a=placeArea(france,'Frankreich',10000),main={type:'area',id:3601403916},island={type:'area',id:3600076910},poi={type:'node',id:1,lat:45,lon:2};
+  equal(queryResultElements([main,island,poi],a),[poi]);
+  throws(()=>queryResultElements([main,poi],a));throws(()=>queryResultElements([poi],a));
+  equal(queryResultElements([poi],a,true),[poi]);
+  equal(queryResultElements([poi],{kind:'bbox'}),[poi]);
+  ok(!buildQuery({kind:'bbox',bbox:[43,1,44,2]},campingFilters()).includes('out ids;'));
 });
 console.log(`${passed} tests passed.`);

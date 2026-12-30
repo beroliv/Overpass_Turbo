@@ -15,12 +15,18 @@ export function areaRelationIds(area) {
 }
 // Overpass requires the id: prefix for a list of IDs; a bare list is a bbox.
 const relationSelector = ids => `rel(${ids.length>1?'id:':''}${ids.join(',')});`;
-export function areaCheckQuery(area) {
-  return `[out:json][timeout:25];${relationSelector(areaRelationIds(area))}map_to_area;out ids;`;
-}
 export function missingAreaRelations(area,elements) {
   const available=new Set((elements||[]).filter(e=>e.type==='area').map(e=>e.id-3600000000));
   return areaRelationIds(area).filter(id=>!available.has(id));
+}
+// Validation markers come back in the same response as the POIs.
+export function queryResultElements(elements,area,custom=false) {
+  if(!Array.isArray(elements))throw new Error('Die Antwort enthält keine OSM-Elemente.');
+  if(!custom&&area?.kind==='relation'){
+    const missing=missingAreaRelations(area,elements);
+    if(missing.length)throw new Error('Nicht alle Overpass-Gebietsgrenzen sind verfügbar (OSM-Relationen: '+missing.join(', ')+'). Bitte einen anderen Server oder Gebietsausschnitt wählen.');
+  }
+  return elements.filter(e=>['node','way','relation'].includes(e.type));
 }
 export function areaQuery(area) {
   if (!area) throw new Error('Bitte zuerst ein Gebiet auswählen.');
@@ -58,7 +64,8 @@ export function buildQuery(area, filters, objectType = 'nwr', mode = 'auto') {
   }).join('');
   const selection=`${objectType}${clauses}${scope}`;
   const statement=excluded?`${selection}->.treffer;\n(.treffer; - ${objectType}.treffer(area.ausgeschlossen););`:`${selection};`;
-  return `[out:json][timeout:90][maxsize:67108864];\n${setup}\n${statement}\nout ${mode === 'points' ? 'center' : 'geom'};`;
+  const markers=area.kind==='relation'?(excluded?'(.gebiet; .ausgeschlossen;); out ids;\n':'.gebiet out ids;\n'):'';
+  return `[out:json][timeout:90][maxsize:67108864];\n${setup}\n${markers}${statement}\nout ${mode === 'points' ? 'center' : 'geom'};`;
 }
 
 export function splitGeometry(geometry = []) {

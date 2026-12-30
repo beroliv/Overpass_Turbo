@@ -34,3 +34,10 @@ Ebenfalls am 30. Dezember 2026 geprüft:
 
 - Mehrere Relations-IDs benötigen laut Overpass-QL-Dokumentation den Präfix `id:`. Die Vorabprüfung und die Ausschlussabfrage nutzen diesen nun konsistent.
 - 24 Funktionstests einschliesslich Einzel- und Mehrfach-ID-Syntax; bei HTTP 400 wird die eigentliche Fehlermeldung des Overpass-Servers angezeigt.
+
+
+## Gemeinsame Gebiets- und POI-Abfrage
+
+- Die App sendet nur eine einzige Abfrage, identisch mit der im Editor angezeigten. Die Overpass-Antwort enthält Gebiets-IDs zur Validierung; diese werden nicht als POIs gezählt, angezeigt oder exportiert.
+- 25 automatisierte Funktionstests einschliesslich vollständiger, unvollständiger und eigener Abfrageantworten.
+- Versionsgebundene JavaScript-Dateien und Online-Revalidierung des App-Caches verhindern alte Modulversionen nach einem Update.

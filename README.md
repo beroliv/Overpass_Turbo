@@ -8,13 +8,13 @@ Eine mobile Webanwendung für weltweite OpenStreetMap-Abfragen und GPX-Overlays,
 2. Ein deutsches/englisches Thema wählen oder eigene OSM-Tags als UND-Filter hinzufügen. Taginfo liefert häufige Werte zu einem Schlüssel.
 3. Ergebnisse laden, prüfen und auswählen. GPX herunterladen und in Kurviger **als Kartenoverlay** importieren.
 
-Gebietssuche: Photon. Relationen werden vor der Abfrage auf eine vorhandene Overpass-Fläche geprüft. Ortsknoten werden ausdrücklich als Umkreis angeboten. Der gestrichelte Rahmen auf der Karte dient bei Regionen nur der Orientierung; abgefragt wird deren OSM-Fläche. Es gibt keine Beschränkung auf die Schweiz.
+Gebietssuche: Photon. Relationen werden in derselben Abfrage wie die POIs auf vorhandene Overpass-Flächen geprüft. Ortsknoten werden ausdrücklich als Umkreis angeboten. Der gestrichelte Rahmen auf der Karte dient bei Regionen nur der Orientierung; abgefragt wird deren OSM-Fläche. Es gibt keine Beschränkung auf die Schweiz.
 
 ### Länder eingrenzen und Camping auswählen
 
 - Bei einer exakten Ländersuche werden Länder gegenüber gleichnamigen Orten bevorzugt; irrelevante Namensdoppler erscheinen dann nicht. Andere Suchanfragen bleiben weltweit möglich.
 - Für Frankreich, Spanien, Italien und Portugal ist **Festland** die Voreinstellung. Frankreich nutzt die europäische Landesrelation 1403916 ohne Korsika (76910). Die anderen Länder schliessen die grossen Inselregionen über ihre OSM-Gebietsgrenzen aus; Spanien wird zusätzlich auf den europäischen Ausschnitt begrenzt. Inseln sind separat suchbar. Das gesamte Staatsgebiet und bei Frankreich Europa inklusive Korsika sind weiterhin auswählbar. Für nicht konfigurierte Länder wird das normale OSM-Gebiet verwendet. Bestehende Favoriten behalten ihren gespeicherten Gebietsumfang.
-- Vor jeder Abfrage werden auch die benötigten Ausschlussflächen geprüft. Fehlt eine Fläche, wird die Abfrage abgebrochen, statt versehentlich Inseln einzubeziehen. Kleine küstennahe Inseln innerhalb der Festlandregionen bleiben enthalten.
+- Die Abfrage liefert zusätzlich die benötigten Gebietsflächen als IDs zurück. Fehlt eine Fläche, werden die Ergebnisse verworfen, statt versehentlich Inseln einzubeziehen. Kleine küstennahe Inseln innerhalb der Festlandregionen bleiben enthalten.
 - Bei jeder ausgewählten OSM-Region lässt sich zusätzlich der sichtbare Kartenausschnitt festhalten. Die Abfrage verwendet die Schnittmenge aus Gebietsgrenze und Ausschnitt. Späteres Zoomen verschiebt diese Einschränkung nicht automatisch. Ganze Wege werden weiterhin nicht geometrisch abgeschnitten.
 - Die Camping-Vorlage startet mit **Zelt**: `tourism=camp_site` und `tents=yes`. Alternativen sind Wohnwagen (`caravans=yes`), Wohnmobil auf Campingplätzen (`motorhome=yes`) und alle Campingplätze.
 - **Plätze ohne klare Angabe einschließen** verwendet für die Unterkunft `!=no`, berücksichtigt also auch fehlende und sonstige Werte. Das ist keine Bestätigung der Eignung. Die Ergebnisliste zeigt bekannte und fehlende Angaben zu Zelt, Wohnwagen und Wohnmobil.

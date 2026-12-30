@@ -1,5 +1,5 @@
-import {buildQuery, areaQuery, areaCheckQuery, missingAreaRelations, normalizeElements, makeGPX, safeFilename, tagStats} from './core.js';
-import {presets, filtersFor, keyTranslations, valueTranslations, campingFilters, campingFromFilters, campingName, campingSummary, rankPlaces, placeArea, countryScopeOptions, countryScope, countryArea} from './catalog.js';
+import {buildQuery, areaQuery, queryResultElements, normalizeElements, makeGPX, safeFilename, tagStats} from './core.js?v=5';
+import {presets, filtersFor, keyTranslations, valueTranslations, campingFilters, campingFromFilters, campingName, campingSummary, rankPlaces, placeArea, countryScopeOptions, countryScope, countryArea} from './catalog.js?v=5';
 
 const $ = id => document.getElementById(id);
 const paths = {
@@ -55,7 +55,7 @@ async function fetchJSON(url, options={}, timeout=30000) {
       const doc=new DOMParser().parseFromString(body,'text/html');
       const messages=[...doc.querySelectorAll('p')].map(p=>p.textContent.trim()).filter(t=>/error|fehler/i.test(t));
       const details=(messages.join(' ')||doc.body.textContent.trim()).replace(/\s+/g,' ').slice(0,500);
-      throw new Error('Overpass hat die Abfrage abgelehnt (HTTP 400).'+(details?' '+details:' Bitte Abfragesyntax prüfen.'));
+      throw new Error('Overpass hat die Abfrage abgelehnt (HTTP 400, '+new URL(url).hostname+').'+(details?' '+details:' Bitte Abfragesyntax prüfen.'));
     }
     if(!response.ok) throw new Error(response.status===429?'Der Dienst ist ausgelastet. Bitte etwas warten oder den Server in den Einstellungen wechseln.':`Der Server meldet HTTP ${response.status}. Bitte später erneut versuchen oder einen anderen Server wählen.`);
     const text=await response.text();
@@ -189,23 +189,22 @@ $('query-editor').oninput=()=>{$('stale-warning').hidden=!snapshot||snapshot.con
 $('open-turbo').onclick=()=>{const q=$('query-editor').value;if(q.startsWith('//')){toast('Bitte zuerst Gebiet und Thema wählen.');return;}window.open(`https://overpass-turbo.eu/?Q=${encodeURIComponent(q)}`,'_blank','noopener');};
 
 $('run-query').onclick=async()=>{
-  let query;try{
-    query=$('custom-query').checked?$('query-editor').value:buildQuery(area,filters,$('object-type').value,$('output-mode').value);
+  const custom=$('custom-query').checked;let query;try{
+    query=custom?$('query-editor').value:buildQuery(area,filters,$('object-type').value,$('output-mode').value);
     if(query.includes('{{bbox}}'))query=query.replaceAll('{{bbox}}',visibleBbox().join(','));
     if(/{{.*?}}/.test(query))throw new Error('Es wird nur das Turbo-Makro {{bbox}} unterstützt.');
     if(!/\[\s*out\s*:\s*json\s*\]/i.test(query))throw new Error('Die Abfrage muss [out:json] enthalten.');
   }catch(error){status('query-status',error.message,'error');return;}
   const controller=new AbortController();running=controller;
-  const requested={area:area?JSON.parse(JSON.stringify(area)):null,name:$('custom-query').checked?'Eigene Abfrage':presetName(),config:configKey(),mode:$('output-mode').value,query};
+  const requested={area:area?JSON.parse(JSON.stringify(area)):null,name:$('custom-query').checked?'Eigene Abfrage':presetName(),config:configKey(),mode:$('output-mode').value,query,custom};
   $('run-query').disabled=true;$('query-progress').hidden=false;status('query-status');
   let seconds=0;$('progress-label').textContent='Overpass wird abgefragt …';const timer=setInterval(()=>{$('progress-label').textContent=`Abfrage läuft · ${++seconds} s${seconds>15?' · große Gebiete brauchen länger':''}`;},1000);
   try{
-    // Validate the selected polygon before querying, avoiding silent empty results for non-area relations.
-    if(requested.area?.kind==='relation'&&!$('custom-query').checked){const check=await overpass(areaCheckQuery(requested.area),controller.signal);const missing=missingAreaRelations(requested.area,check.elements);if(missing.length)throw new Error('Nicht alle benötigten Overpass-Gebietsgrenzen sind verfügbar. Bitte einen anderen Server oder Gebietsausschnitt wählen.');}
-    const data=await overpass(query,controller.signal);
-    if(!Array.isArray(data.elements))throw new Error('Die Antwort enthält keine OSM-Elemente.');
-    if(data.elements.length>30000)throw new Error('Mehr als 30.000 Objekte gefunden. Bitte ein kleineres Gebiet oder einen spezifischeren Filter wählen, damit die Karte auch auf dem Handy bedienbar bleibt.');
-    const normalized=normalizeElements(data.elements,requested.mode);
+    // Send exactly the query shown in the editor; its area markers are returned with the POIs.
+    const data=await overpass(requested.query,controller.signal);
+    const elements=queryResultElements(data.elements,requested.area,requested.custom);
+    if(elements.length>30000)throw new Error('Mehr als 30.000 Objekte gefunden. Bitte ein kleineres Gebiet oder einen spezifischeren Filter wählen, damit die Karte auch auf dem Handy bedienbar bleibt.');
+    const normalized=normalizeElements(elements,requested.mode);
     features=normalized.features;selected=new Set(features.map(f=>f.id));snapshot={...requested,time:new Date().toISOString(),dataTime:data.osm3s?.timestamp_osm_base||null};pageSize=60;$('result-filter').value='';
     renderResults();drawResults();updateQuery();
     const message=features.length?`${features.length.toLocaleString('de-CH')} Objekte geladen.${normalized.skipped?` ${normalized.skipped} Objekte ohne passende Geometrie wurden übersprungen.`:''}`:'Keine passenden Objekte gefunden. Prüfe die Tags oder wähle ein anderes Gebiet.';
