@@ -8,11 +8,31 @@ function bboxClause(b) {
   return `(${b.join(',')})`;
 }
 
+export function areaRelationIds(area) {
+  const ids=[area.id,...(area.excludeRelationIds||[])];
+  if(!ids.every(id=>Number.isSafeInteger(id)&&id>0&&id<Number.MAX_SAFE_INTEGER-3600000000)||new Set(ids).size!==ids.length)throw new Error('Ungültige Gebiets-ID.');
+  return ids;
+}
+export function areaCheckQuery(area) {
+  return `[out:json][timeout:25];rel(${areaRelationIds(area).join(',')});map_to_area;out ids;`;
+}
+export function missingAreaRelations(area,elements) {
+  const available=new Set((elements||[]).filter(e=>e.type==='area').map(e=>e.id-3600000000));
+  return areaRelationIds(area).filter(id=>!available.has(id));
+}
 export function areaQuery(area) {
   if (!area) throw new Error('Bitte zuerst ein Gebiet auswählen.');
   if (area.kind === 'relation') {
-    if (!Number.isSafeInteger(area.id) || area.id <= 0) throw new Error('Ungültige Gebiets-ID.');
-    return { setup: `rel(${area.id}); map_to_area -> .gebiet;`, scope: '(area.gebiet)' + (area.clipBbox?bboxClause(area.clipBbox):'') };
+    const [id,...excluded]=areaRelationIds(area);
+    const setup=`rel(${id}); map_to_area -> .gebiet;`+(excluded.length?`\nrel(${excluded.join(',')}); map_to_area -> .ausgeschlossen;`:'');
+    let box=area.clipBbox||area.landBbox;
+    if(area.clipBbox&&area.landBbox){
+      bboxClause(area.clipBbox);bboxClause(area.landBbox);
+      const a=area.clipBbox,b=area.landBbox;
+      box=[Math.max(a[0],b[0]),Math.max(a[1],b[1]),Math.min(a[2],b[2]),Math.min(a[3],b[3])];
+      if(box[0]>=box[2]||box[1]>=box[3])throw new Error('Der Kartenausschnitt liegt ausserhalb des Festlands.');
+    }
+    return {setup,scope:'(area.gebiet)' + (box?bboxClause(box):''),excluded:excluded.length>0};
   }
   if (area.kind === 'around') {
     if (!validPoint(area) || !Number.isFinite(area.radius) || area.radius < 1 || area.radius > 100000) throw new Error('Ungültiger Umkreis.');
@@ -27,14 +47,16 @@ export function areaQuery(area) {
 export function buildQuery(area, filters, objectType = 'nwr', mode = 'auto') {
   if (!['nwr', 'node', 'way', 'relation'].includes(objectType)) throw new Error('Ungültiger Objekttyp.');
   if (!filters.length) throw new Error('Bitte mindestens einen Tag oder eine Vorlage auswählen.');
-  const {setup, scope} = areaQuery(area);
+  const {setup, scope, excluded} = areaQuery(area);
   const clauses = filters.map(f => {
     if (!String(f.key).trim()) throw new Error('Ein Tag-Schlüssel fehlt.');
     if (f.op === 'exists') return `[${quote(f.key)}]`;
     if (!['=', '!=', '~'].includes(f.op)) throw new Error('Ungültiger Tag-Vergleich.');
     return `[${quote(f.key)}${f.op}${quote(f.value)}]`;
   }).join('');
-  return `[out:json][timeout:90][maxsize:67108864];\n${setup}\n${objectType}${clauses}${scope};\nout ${mode === 'points' ? 'center' : 'geom'};`;
+  const selection=`${objectType}${clauses}${scope}`;
+  const statement=excluded?`${selection}->.treffer;\n(.treffer; - ${objectType}.treffer(area.ausgeschlossen););`:`${selection};`;
+  return `[out:json][timeout:90][maxsize:67108864];\n${setup}\n${statement}\nout ${mode === 'points' ? 'center' : 'geom'};`;
 }
 
 export function splitGeometry(geometry = []) {

@@ -1,5 +1,5 @@
-import {buildQuery, areaQuery, normalizeElements, makeGPX, safeFilename, tagStats} from './core.js';
-import {presets, filtersFor, keyTranslations, valueTranslations, campingFilters, campingFromFilters, campingName, campingSummary, isFranceArea, franceArea} from './catalog.js';
+import {buildQuery, areaQuery, areaCheckQuery, missingAreaRelations, normalizeElements, makeGPX, safeFilename, tagStats} from './core.js';
+import {presets, filtersFor, keyTranslations, valueTranslations, campingFilters, campingFromFilters, campingName, campingSummary, rankPlaces, placeArea, countryScopeOptions, countryScope, countryArea} from './catalog.js';
 
 const $ = id => document.getElementById(id);
 const paths = {
@@ -78,7 +78,8 @@ function visibleBbox() {
 const areaTitle = a => a ? a.name+(a.clipBbox?' · Kartenausschnitt':'') : 'Eigene Abfrage';
 function setArea(next) {
   area=next;$('area-results').replaceChildren();status('area-status');$('selected-area').hidden=!area;$('radius-row').hidden=area?.kind!=='around';
-  $('france-options').hidden=!isFranceArea(area);if(isFranceArea(area))$('france-scope').value=area.id===1403916?'europe':'all';
+  const scopeOptions=countryScopeOptions(area);$('country-options').hidden=!scopeOptions.length;
+  if(scopeOptions.length){$('country-scope').replaceChildren(...scopeOptions.map(([value,label])=>{const option=el('option','',label);option.value=value;return option;}));$('country-scope').value=countryScope(area);}
   $('area-limit').hidden=area?.kind!=='relation';$('area-limit').open=!!area?.clipBbox;$('clear-area-limit').hidden=!area?.clipBbox;
   $('limit-to-map').textContent=area?.clipBbox?'Aktuellen Kartenausschnitt übernehmen':'Gebiet auf Kartenausschnitt begrenzen';
   $('area-limit-help').textContent=area?.clipBbox?'Begrenzt: Nur Treffer im gewählten Gebiet UND im festgehaltenen Kartenausschnitt. Verschieben der Karte ändert die Abfrage erst nach erneutem Übernehmen.':'Auf der Karte in deine Reiseregion zoomen, dann begrenzen. Die Landes- oder Regionsgrenze bleibt zusätzlich wirksam.';
@@ -94,7 +95,7 @@ function setArea(next) {
   } else $('map-title').textContent='Die nächste Tour beginnt hier.';
   updateQuery();
 }
-$('france-scope').onchange=()=>{if(isFranceArea(area))setArea(franceArea($('france-scope').value,area));};
+$('country-scope').onchange=()=>{if(countryScope(area))setArea(countryArea($('country-scope').value,area));};
 $('limit-to-map').onclick=()=>{if(area?.kind!=='relation')return;try{const next={...area,clipBbox:visibleBbox()};areaQuery(next);setArea(next);}catch(error){status('area-status',error.message,'error');}};
 $('clear-area-limit').onclick=()=>{if(area){const next={...area};delete next.clipBbox;setArea(next);}};
 
@@ -105,14 +106,15 @@ $('area-form').addEventListener('submit',async event=>{
     const url=new URL(settings.photon);url.search=new URLSearchParams({q,lang:'de',limit:'12'}).toString();
     let data=requestCache.get(url.href);if(!data){data=await fetchJSON(url.href);requestCache.set(url.href,data);}
     if(serial!==areaSearchSerial)return;
-    const found=(data.features||[]).filter(f=>['R','N','W'].includes(f.properties?.osm_type));
-    found.sort((a,b)=>Number(b.properties.osm_type==='R')-Number(a.properties.osm_type==='R'));
+    const found=rankPlaces(data.features,q);
     status('area-status',found.length?'Passendes Gebiet auswählen:':'Kein Gebiet gefunden. Versuche den lokalen Namen oder ergänze das Land.');
-    for(const f of found){const p=f.properties;const isArea=p.osm_type==='R';const typeLabel=({country:'Land',state:'Region / Bundesland',county:'Bezirk / Landkreis',city:'Stadt / Gemeinde',district:'Ortsteil',locality:'Ort',street:'Straße',house:'Adresse'})[p.type]||'Ort / Gebiet';const subtitle=[typeLabel,p.city,p.county,p.state,p.country].filter((v,i,a)=>v && v!==p.name && a.indexOf(v)===i).join(' · ');const button=el('button','search-result');button.type='button';button.append(el('span','',p.name||q),el('small','',`${subtitle}${subtitle?' · ':''}${isArea?'Gebietsgrenze':'als Umkreis auswählen'}`));button.onclick=()=>{
-      const center=[f.geometry.coordinates[1],f.geometry.coordinates[0]];
-      const foundArea=isArea?{kind:'relation',id:Number(p.osm_id),name:p.name||q,subtitle,center,bbox:p.extent?[p.extent[3],p.extent[0],p.extent[1],p.extent[2]]:null}:{kind:'around',lat:center[0],lon:center[1],radius:Number($('radius').value),name:p.name||q,subtitle};
-      setArea(isFranceArea(foundArea)?franceArea('europe',foundArea):foundArea);
-    };$('area-results').append(button);}
+    for(const f of found){
+      const next=placeArea(f,q,Number($('radius').value));
+      const button=el('button','search-result');button.type='button';
+      button.append(el('span','',next.name),el('small','',`${next.subtitle}${next.subtitle?' · ':''}${next.kind==='relation'?'Gebietsgrenze':'als Umkreis auswählen'}`));
+      button.onclick=()=>setArea(next.kind==='around'?{...next,radius:Number($('radius').value)}:next);
+      $('area-results').append(button);
+    }
   }catch(error){if(serial===areaSearchSerial)status('area-status',error.message,'error');}finally{if(serial===areaSearchSerial)$('area-search-button').disabled=false;}
 });
 $('nearby').onclick=()=>{
@@ -192,7 +194,7 @@ $('run-query').onclick=async()=>{
   let seconds=0;$('progress-label').textContent='Overpass wird abgefragt …';const timer=setInterval(()=>{$('progress-label').textContent=`Abfrage läuft · ${++seconds} s${seconds>15?' · große Gebiete brauchen länger':''}`;},1000);
   try{
     // Validate the selected polygon before querying, avoiding silent empty results for non-area relations.
-    if(requested.area?.kind==='relation'&&!$('custom-query').checked){const check=await overpass(`[out:json][timeout:25];rel(${requested.area.id});map_to_area;out ids;`,controller.signal);if(!check.elements?.some(e=>e.type==='area'))throw new Error('Für dieses Gebiet ist keine Overpass-Fläche verfügbar. Wähle einen Kartenausschnitt oder suche einen Ort für eine Umkreisabfrage.');}
+    if(requested.area?.kind==='relation'&&!$('custom-query').checked){const check=await overpass(areaCheckQuery(requested.area),controller.signal);const missing=missingAreaRelations(requested.area,check.elements);if(missing.length)throw new Error('Nicht alle benötigten Overpass-Gebietsgrenzen sind verfügbar. Bitte einen anderen Server oder Gebietsausschnitt wählen.');}
     const data=await overpass(query,controller.signal);
     if(!Array.isArray(data.elements))throw new Error('Die Antwort enthält keine OSM-Elemente.');
     if(data.elements.length>30000)throw new Error('Mehr als 30.000 Objekte gefunden. Bitte ein kleineres Gebiet oder einen spezifischeren Filter wählen, damit die Karte auch auf dem Handy bedienbar bleibt.');

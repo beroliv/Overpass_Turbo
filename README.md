@@ -12,7 +12,9 @@ Gebietssuche: Photon. Relationen werden vor der Abfrage auf eine vorhandene Over
 
 ### Länder eingrenzen und Camping auswählen
 
-- Neue Frankreich-Auswahlen verwenden standardmäßig **Europa inklusive Korsika** (OSM-Relation 1403916). Im Auswahlfeld lässt sich ausdrücklich auf **ganz Frankreich inklusive Übersee** (2202162) umschalten. Bestehende Favoriten behalten ihren gespeicherten Gebietsumfang.
+- Bei einer exakten Ländersuche werden Länder gegenüber gleichnamigen Orten bevorzugt; irrelevante Namensdoppler erscheinen dann nicht. Andere Suchanfragen bleiben weltweit möglich.
+- Für Frankreich, Spanien, Italien und Portugal ist **Festland** die Voreinstellung. Frankreich nutzt die europäische Landesrelation 1403916 ohne Korsika (76910). Die anderen Länder schliessen die grossen Inselregionen über ihre OSM-Gebietsgrenzen aus; Spanien wird zusätzlich auf den europäischen Ausschnitt begrenzt. Inseln sind separat suchbar. Das gesamte Staatsgebiet und bei Frankreich Europa inklusive Korsika sind weiterhin auswählbar. Für nicht konfigurierte Länder wird das normale OSM-Gebiet verwendet. Bestehende Favoriten behalten ihren gespeicherten Gebietsumfang.
+- Vor jeder Abfrage werden auch die benötigten Ausschlussflächen geprüft. Fehlt eine Fläche, wird die Abfrage abgebrochen, statt versehentlich Inseln einzubeziehen. Kleine küstennahe Inseln innerhalb der Festlandregionen bleiben enthalten.
 - Bei jeder ausgewählten OSM-Region lässt sich zusätzlich der sichtbare Kartenausschnitt festhalten. Die Abfrage verwendet die Schnittmenge aus Gebietsgrenze und Ausschnitt. Späteres Zoomen verschiebt diese Einschränkung nicht automatisch. Ganze Wege werden weiterhin nicht geometrisch abgeschnitten.
 - Die Camping-Vorlage startet mit **Zelt**: `tourism=camp_site` und `tents=yes`. Alternativen sind Wohnwagen (`caravans=yes`), Wohnmobil auf Campingplätzen (`motorhome=yes`) und alle Campingplätze.
 - **Plätze ohne klare Angabe einschließen** verwendet für die Unterkunft `!=no`, berücksichtigt also auch fehlende und sonstige Werte. Das ist keine Bestätigung der Eignung. Die Ergebnisliste zeigt bekannte und fehlende Angaben zu Zelt, Wohnwagen und Wohnmobil.

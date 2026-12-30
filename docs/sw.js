@@ -1,5 +1,5 @@
 const PREFIX=`overlay-studio-${new URL(self.registration.scope).pathname}-`;
-const CACHE=PREFIX+'v2';
+const CACHE=PREFIX+'v3';
 const ASSETS=['./','./index.html','./style.css','./app.js','./core.js','./catalog.js','./vendor/leaflet.js','./vendor/leaflet.css','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./manifest.webmanifest'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS))));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k))))));

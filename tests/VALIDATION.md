@@ -21,3 +21,10 @@ Ebenfalls am 30. Dezember 2026 geprüft:
 - Die vom Programm erzeugte Kombination Europa-Frankreich + Ausschnitt im Alpenraum + `tourism=camp_site` + `tents=yes` lieferte 69 passende Objekte. Jeder Treffer auf beide Tags geprüft.
 - Browser: Frankreich-Suche startet mit Europa einschließlich Korsika; Umschaltung auf ganz Frankreich verwendet die andere Relation. Wohnwagen und optionale unbekannte Angaben ergeben `caravans!=no`. Die zusätzliche Kartenausschnitt-Begrenzung wird mit der Regionsfläche kombiniert und lässt sich entfernen.
 - Vollständiger Browserdurchlauf Europa-Frankreich + bestätigte Zeltmöglichkeiten: 3.819 Wegpunkte geladen, Camping-Eignung in der Ergebnisliste angezeigt und Auswahl samt Unterkategorie nach Neuladen wiederhergestellt.
+
+
+## Erweiterung: Länderpriorität und Festlandgebiete
+
+- 23 automatisierte Funktionstests (18 vorhandene, 5 neue) für exakte Ländernamen und Namensdoppler, separate Inselsuchen, Festland-/Gesamtgebiet-Umschaltung, Kartenausschnitte und die serverseitige Ausschlussabfrage.
+- OSM-Relationen anhand der dokumentierten Verwaltungsgrenzen ausgewählt; fehlende Overpass-Flächen führen zum Abbruch statt zum ungefilterten Länderexport.
+- Ein aktueller Live-Test mit Photon und Overpass war aus der Testumgebung nicht möglich (Netzwerk-Zeitlimit); die automatisierten Tests verwenden Beispieldaten.
