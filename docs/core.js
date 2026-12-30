@@ -13,8 +13,10 @@ export function areaRelationIds(area) {
   if(!ids.every(id=>Number.isSafeInteger(id)&&id>0&&id<Number.MAX_SAFE_INTEGER-3600000000)||new Set(ids).size!==ids.length)throw new Error('Ungültige Gebiets-ID.');
   return ids;
 }
+// Overpass requires the id: prefix for a list of IDs; a bare list is a bbox.
+const relationSelector = ids => `rel(${ids.length>1?'id:':''}${ids.join(',')});`;
 export function areaCheckQuery(area) {
-  return `[out:json][timeout:25];rel(${areaRelationIds(area).join(',')});map_to_area;out ids;`;
+  return `[out:json][timeout:25];${relationSelector(areaRelationIds(area))}map_to_area;out ids;`;
 }
 export function missingAreaRelations(area,elements) {
   const available=new Set((elements||[]).filter(e=>e.type==='area').map(e=>e.id-3600000000));
@@ -24,7 +26,7 @@ export function areaQuery(area) {
   if (!area) throw new Error('Bitte zuerst ein Gebiet auswählen.');
   if (area.kind === 'relation') {
     const [id,...excluded]=areaRelationIds(area);
-    const setup=`rel(${id}); map_to_area -> .gebiet;`+(excluded.length?`\nrel(${excluded.join(',')}); map_to_area -> .ausgeschlossen;`:'');
+    const setup=`rel(${id}); map_to_area -> .gebiet;`+(excluded.length?`\n${relationSelector(excluded)} map_to_area -> .ausgeschlossen;`:'');
     let box=area.clipBbox||area.landBbox;
     if(area.clipBbox&&area.landBbox){
       bboxClause(area.clipBbox);bboxClause(area.landBbox);

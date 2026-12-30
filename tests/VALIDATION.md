@@ -28,3 +28,9 @@ Ebenfalls am 30. Dezember 2026 geprüft:
 - 23 automatisierte Funktionstests (18 vorhandene, 5 neue) für exakte Ländernamen und Namensdoppler, separate Inselsuchen, Festland-/Gesamtgebiet-Umschaltung, Kartenausschnitte und die serverseitige Ausschlussabfrage.
 - OSM-Relationen anhand der dokumentierten Verwaltungsgrenzen ausgewählt; fehlende Overpass-Flächen führen zum Abbruch statt zum ungefilterten Länderexport.
 - Ein aktueller Live-Test mit Photon und Overpass war aus der Testumgebung nicht möglich (Netzwerk-Zeitlimit); die automatisierten Tests verwenden Beispieldaten.
+
+
+## HTTP 400 Korrektur
+
+- Mehrere Relations-IDs benötigen laut Overpass-QL-Dokumentation den Präfix `id:`. Die Vorabprüfung und die Ausschlussabfrage nutzen diesen nun konsistent.
+- 24 Funktionstests einschliesslich Einzel- und Mehrfach-ID-Syntax; bei HTTP 400 wird die eigentliche Fehlermeldung des Overpass-Servers angezeigt.

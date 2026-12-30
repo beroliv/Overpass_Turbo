@@ -50,6 +50,13 @@ async function fetchJSON(url, options={}, timeout=30000) {
   const timer=setTimeout(()=>{expired=true;controller.abort();},timeout);
   try {
     const response=await fetch(url,{...options,signal:controller.signal});
+    if(response.status===400&&options.method==='POST'){
+      const body=await response.text();
+      const doc=new DOMParser().parseFromString(body,'text/html');
+      const messages=[...doc.querySelectorAll('p')].map(p=>p.textContent.trim()).filter(t=>/error|fehler/i.test(t));
+      const details=(messages.join(' ')||doc.body.textContent.trim()).replace(/\s+/g,' ').slice(0,500);
+      throw new Error('Overpass hat die Abfrage abgelehnt (HTTP 400).'+(details?' '+details:' Bitte Abfragesyntax prüfen.'));
+    }
     if(!response.ok) throw new Error(response.status===429?'Der Dienst ist ausgelastet. Bitte etwas warten oder den Server in den Einstellungen wechseln.':`Der Server meldet HTTP ${response.status}. Bitte später erneut versuchen oder einen anderen Server wählen.`);
     const text=await response.text();
     let data;try{data=JSON.parse(text);}catch{throw new Error('Der Server hat keine gültigen JSON-Daten geliefert. Bitte Abfrage und Server prüfen.');}
