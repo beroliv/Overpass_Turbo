@@ -1,0 +1,13 @@
+# Prüfung der ersten Version
+
+Geprüft am 30. Dezember 2026.
+
+- 12 automatisierte Tests für Gebietsauswahl, sichere Tag-Parameter, Geometrie-Unterbrechungen, Relationen, doppelte Objekte, große Geometrien, GPX-Escaping, Statistiken und Dateinamen: erfolgreich mit GJS.
+- HTML-IDs, JavaScript-Verweise, lokale Assets und Manifest-Icons: vollständig.
+- Echter Browserdurchlauf: weltweite Photon-Suche nach Innsbruck, Auswahl einer OSM-Region, 52 Aussichtspunkte über Overpass geladen, GPX-Download ausgelöst.
+- Freie Tag-Suche: deutscher Schlüssel „Oberfläche“ wird als `surface` an Taginfo abgefragt; weltweit verwendete Werte und Häufigkeiten werden angezeigt.
+- Schmale Ansicht (390 Pixel breiter Browser-Frame): responsive Anordnung, Bedienung der Themenauswahl, Ergebnisse und Karte geprüft. 561 Schotterwege als Tracks geladen.
+- IndexedDB: letzte Ergebnisse und Abfragekonfiguration nach neuem Seitenaufruf wiederhergestellt.
+- Separater Export mit echten OSM-Daten aus einem Kartenausschnitt bei Innsbruck: 28 Wegpunkte und 255 getrennte Tracks. GPX 1.1 mit XML-Parser gelesen; Namenselemente, Segmentlängen und Koordinatenbereiche geprüft.
+
+Nicht auf einem physischen Android-/iOS-Gerät oder durch direkten Import in Kurviger getestet. Direkte Dateifreigabe hängt vom Browser und den installierten Apps ab. Die Offline-Nutzung ist implementiert, eine vollständige Offline-Geräteprüfung steht noch aus. Öffentliche Datendienste können später abweichende Ergebnisse liefern oder vorübergehend ausfallen.
